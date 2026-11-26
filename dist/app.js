@@ -499,7 +499,7 @@ function renderHome() {
       <div class="kb-hero-top"><span>Siguiente lectura</span><strong class="kb-counter ${rewardIndex >= 0 ? "kb-counter-reward" : ""}" aria-label="${doneBooks} de ${BOOKS.length} libros"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2.4"/><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="${progress * 100} 100" transform="rotate(-90 8 8)"/></svg>${doneBooks} / ${BOOKS.length}</strong></div>
       <div class="kb-hero-book">${renderBookCover(book)}<div><h2 id="kb-book-title">${escapeHtml(book.name)}</h2><p data-home-book-meta="${escapeHtml(book.id)}">${book.chapters} ${book.chapters === 1 ? "capítulo" : "capítulos"}</p><span class="kb-home-genre">${escapeHtml(genre)}</span></div></div>
       ${renderHomeAuthor(book)}
-      <button class="button button-primary kb-start" data-action="open-reader">${completed || chapter > 1 ? "Continuar lectura" : "Comenzar lectura"}</button>
+      <button class="button button-primary kb-start" data-action="open-reader" data-book-id="${escapeHtml(book.id)}">${completed || chapter > 1 ? "Continuar lectura" : "Comenzar lectura"}</button>
     </section>
     <section class="kb-shelf-wrap" aria-label="Progreso en tu estantería">${renderBookShelf(rewardIndex)}<div class="kb-shelf-caption"><strong>Tu estantería</strong><span>${total} de ${TOTAL_CHAPTERS} capítulos</span></div></section>
     <div class="section-heading kb-library-heading"><h2>Tu biblioteca</h2><a href="#" data-action="show-route">Ver los 66 libros</a></div>
@@ -1046,7 +1046,7 @@ function bindEvents() {
       if (action === "select-reader-translation") { changeReaderTranslation(element.dataset.translationId); }
       if (action === "onboarding-next") { state.onboardingStep = Math.min(state.onboardingStep + 1, 3); saveState(); render(); }
       if (action === "choose-goal") { state.goal = element.dataset.goal; saveState(); render(); }
-      if (action === "open-reader") { openReader(state.onboardingStep === 3 ? "3-juan" : currentBook().id); }
+      if (action === "open-reader") { openReader(element.dataset.bookId || (!state.onboardingComplete && state.onboardingStep === 3 ? "3-juan" : currentBook().id)); }
       if (action === "toggle-atlas-menu") { state.atlasMenuOpen = !state.atlasMenuOpen; const panel = document.querySelector("#kb-atlas-menu-panel"); const trigger = document.querySelector(".kb-atlas-menu-trigger"); if (panel) panel.hidden = !state.atlasMenuOpen; if (trigger) trigger.setAttribute("aria-expanded", String(state.atlasMenuOpen)); }
       if (action === "toggle-menu-options") { state.menuOptionsOpen = !state.menuOptionsOpen; state.appearancePopoverOpen = false; render(); }
       if (action === "restart-onboarding") { state.onboardingComplete = false; state.onboardingStep = 1; state.navigationOpen = false; state.menuOptionsOpen = false; state.appearancePopoverOpen = false; state.view = "home"; clearReaderLocation(); saveState(); window.scrollTo(0,0); render(); }
