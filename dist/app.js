@@ -307,6 +307,15 @@ function render() {
   if (state.readerTranslationOpen) requestAnimationFrame(positionReaderTranslationPopover);
   if (state.navigationOpen) document.querySelector(".kb-navigation-close")?.focus({preventScroll:true});
   bindImageSkeletons();
+  const homeMeta = root.querySelector("[data-home-book-meta]");
+  if (homeMeta) {
+    const bookId = homeMeta.dataset.homeBookMeta;
+    loadBibleBook(bookId, DEFAULT_TRANSLATION_ID).then(data => {
+      if (!homeMeta.isConnected) return;
+      const count = data.chapters.reduce((sum, chapter) => sum + chapter.verses.length, 0);
+      homeMeta.textContent += ` · ${count} versículos`;
+    }).catch(() => {});
+  }
   if (state.view === "reader" && !state.readerBookInfoOpen) {
     const bookId = state.readerBookId;
     if (!pericopeLoadRequested.has(bookId)) {
@@ -478,21 +487,21 @@ function renderHome() {
   const completed = getCompletedChapters(book).length;
   const total = totalCompletedChapters();
   const doneBooks = totalCompletedBooks();
-  const nextBook = BOOKS[book.index + 1];
   const rewardBook = state.justCompletedBookId ? getBook(state.justCompletedBookId) : null;
   const rewardIndex = rewardBook && isBookComplete(rewardBook) ? rewardBook.index : -1;
   const discovery = `<section class="kol-discovery" aria-labelledby="kol-discovery-title"><img class="kol-discovery-image" src="https://ivanndlezz.github.io/kol-basilea/assets/historias-del-reino-portada-redisenada.jpg" alt="Ilustración editorial original de Historias del Reino, Kol Basilea" loading="lazy" decoding="async"><div class="kol-discovery-content"><p class="eyebrow">Descubre Kol Basilea</p><h2 id="kol-discovery-title">Cada historia tiene un mundo detrás.</h2><p>Leer es el comienzo. Descubre los personajes, acontecimientos y contextos que dieron forma a las Escrituras.</p><a class="kol-discovery-link" href="https://ivanndlezz.github.io/kol-basilea/" target="_blank" rel="noopener noreferrer">Leer en Kol Basilea <span aria-hidden="true">↗</span></a></div></section>`;
-  const context = doneBooks === 0 ? "Empiezas por un libro breve: un solo capítulo." : rewardBook ? `¡${escapeHtml(rewardBook.name)} ya está en tu estantería!` : completed > 0 ? `Ya llevas ${completed} de ${book.chapters} capítulos de este libro.` : `Has terminado ${doneBooks} ${doneBooks === 1 ? "libro" : "libros"}. Continúa cuando quieras.`;
+  const genre = ["paul-letters", "general-letters"].includes(book.category) ? "Carta" : CATEGORIES.find(category => category.id === book.category)?.label || "";
+  const progress = doneBooks / BOOKS.length;
   return `<main class="screen home-screen kb-today">
     <header class="kb-intro"><h1>Descubre la Biblia, un libro a la vez.</h1></header>
     <section class="kb-verbs" aria-label="Cómo funciona"><div class="kb-verb"><span>${icon("bookOpen", 18)}<strong>Lee</strong></span><small>Un capítulo a la vez</small></div><div class="kb-verb"><span>${icon("checkCircle", 18)}<strong>Marca</strong></span><small>Guarda tu avance</small></div><div class="kb-verb"><span>${icon("bookOpen", 18)}<strong>Colecciona</strong></span><small>66 libros, sin rachas</small></div></section>
     <section class="kb-hero" style="${categoryStyle(book.category)}" aria-labelledby="kb-book-title">
-      <div class="kb-hero-top"><span>Tu siguiente lectura</span><strong class="kb-counter ${rewardIndex >= 0 ? "kb-counter-reward" : ""}">${doneBooks} / 66 libros</strong></div>
-      <div class="kb-hero-book">${renderBookCover(book)}<div><h2 id="kb-book-title">${escapeHtml(book.name)}</h2><p>${book.chapters === 1 ? "Carta · 1 capítulo" : `${book.chapters} capítulos`} · Libro ${book.index + 1} de 66</p><p class="kb-current-chapter">Capítulo ${chapter} de ${book.chapters}</p>${renderHomeAuthor(book)}</div></div>
-      <div class="kb-context">${icon("sparkles", 17)}<span>${context}</span></div>
-      <button class="button button-primary kb-start" data-action="open-reader">${completed ? "Continuar leyendo" : "Comenzar a leer"} <span aria-hidden="true">→</span></button>
-      <div class="kb-shelf-wrap">${renderBookShelf(rewardIndex)}<div class="kb-shelf-caption"><strong>Tu estantería</strong><span>${total} de 1189 capítulos</span></div></div>
+      <div class="kb-hero-top"><span>Siguiente lectura</span><strong class="kb-counter ${rewardIndex >= 0 ? "kb-counter-reward" : ""}" aria-label="${doneBooks} de ${BOOKS.length} libros"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2.4"/><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="${progress * 100} 100" transform="rotate(-90 8 8)"/></svg>${doneBooks} / ${BOOKS.length}</strong></div>
+      <div class="kb-hero-book">${renderBookCover(book)}<div><h2 id="kb-book-title">${escapeHtml(book.name)}</h2><p data-home-book-meta="${escapeHtml(book.id)}">${book.chapters} ${book.chapters === 1 ? "capítulo" : "capítulos"}</p><span class="kb-home-genre">${escapeHtml(genre)}</span></div></div>
+      ${renderHomeAuthor(book)}
+      <button class="button button-primary kb-start" data-action="open-reader">${completed || chapter > 1 ? "Continuar lectura" : "Comenzar lectura"}</button>
     </section>
+    <section class="kb-shelf-wrap" aria-label="Progreso en tu estantería">${renderBookShelf(rewardIndex)}<div class="kb-shelf-caption"><strong>Tu estantería</strong><span>${total} de ${TOTAL_CHAPTERS} capítulos</span></div></section>
     <div class="section-heading kb-library-heading"><h2>Tu biblioteca</h2><a href="#" data-action="show-route">Ver los 66 libros</a></div>
     <div class="book-strip" aria-label="Libros cercanos en la ruta">${BOOKS.slice(Math.max(0,book.index-1),Math.min(66,book.index+5)).map(bookChip).join("")}</div>
     ${discovery}
